@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Milestones · teste de notificação</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#323d50">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f6f5f1;color:#0b0b0b;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:#323d50;color:#f2f4f7;padding:calc(env(safe-area-inset-top) + 20px) 20px 22px;display:flex;gap:12px;align-items:center}
+  header img{width:40px;height:40px;border-radius:10px}
+  main{padding:18px 16px 40px;max-width:560px;margin:0 auto}
+  .card{background:#fff;border:1px solid rgba(11,11,11,.10);border-radius:10px;padding:16px;margin-bottom:16px}
+  h2{font-size:15px;margin:0 0 6px} p{margin:0 0 12px;font-size:14px;color:#52514e;line-height:1.45}
+  button{width:100%;font-size:16px;font-weight:650;padding:14px;border:0;border-radius:10px;background:#c58743;color:#fff}
+  button.sec{background:#323d50}
+  button:disabled{opacity:.5}
+  textarea{width:100%;height:110px;font:12px ui-monospace,Consolas,monospace;border:1px solid #ddd;border-radius:8px;padding:8px;margin:0 0 10px}
+  .st{font-size:13px;margin-top:10px;color:#52514e}
+  .ok{color:#1baf7a;font-weight:600} .err{color:#e34948;font-weight:600}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><div><b>Milestones</b><div style="font-size:13px;color:#c3c9d4">Teste de notificação</div></div></header>
+<main>
+  <div class="card">
+    <h2>1. Ativar notificações</h2>
+    <p>O celular vai pedir permissão. Em seguida chega uma notificação local, sem servidor, só para conferir que aparecem.</p>
+    <button id="ativar">Ativar notificações</button>
+    <div class="st" id="st1"></div>
+  </div>
+  <div class="card">
+    <h2>2. Código deste celular</h2>
+    <p>Copie e cole no GitHub (Actions → <i>Notificação de teste</i> → Run workflow). A notificação de verdade vem de lá.</p>
+    <textarea id="sub" readonly placeholder="Aparece depois do passo 1"></textarea>
+    <button class="sec" id="copiar" disabled>Copiar código</button>
+    <div class="st" id="st2"></div>
+  </div>
+</main>
+<script>
+const VAPID_PUBLIC = "BAy0K2m6TyudZPdODip3W6j6gaT1tmXWlCg3E17BAbU_HlfKzkY0fb7maU75MEsDvfr9lEvtTk-NEk-7YodkCxk";
+const st1 = document.getElementById("st1"), st2 = document.getElementById("st2");
+const subBox = document.getElementById("sub"), copiar = document.getElementById("copiar");
+
+function key(b64){ const p="=".repeat((4-b64.length%4)%4); const s=atob((b64+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(s,c=>c.charCodeAt(0)); }
+function msg(el, cls, t){ el.innerHTML = '<span class="'+cls+'">'+t+'</span>'; }
+
+async function showSub(reg){
+  const sub = await reg.pushManager.getSubscription();
+  if (sub){ subBox.value = JSON.stringify(sub); copiar.disabled = false; }
+}
+
+document.getElementById("ativar").onclick = async () => {
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("Este navegador não suporta notificações push. Use o Chrome.");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") throw new Error("Permissão negada. Libere em Configurações do Android → Apps → Milestones/Chrome → Notificações.");
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(VAPID_PUBLIC) });
+    await reg.showNotification("Milestones", { body: "Notificações ativadas neste celular ✅", icon: "icons/icon-192.png", badge: "icons/favicon-32.png" });
+    msg(st1, "ok", "Ativado. Deve ter chegado uma notificação agora.");
+    await showSub(reg);
+  } catch (e) { msg(st1, "err", e.message || String(e)); }
+};
+
+copiar.onclick = async () => {
+  try { await navigator.clipboard.writeText(subBox.value); msg(st2, "ok", "Copiado."); }
+  catch (e) { subBox.select(); document.execCommand("copy"); msg(st2, "ok", "Copiado."); }
+};
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r => r && showSub(r));
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Envia uma notificação de teste para um celular.
+# Actions → "Notificação de teste" → Run workflow → colar o código do celular (página teste.html).
+# Precisa do secret VAPID_PRIVATE_KEY (Settings → Secrets and variables → Actions).
+name: Notificação de teste
+
+on:
+  workflow_dispatch:
+    inputs:
+      inscricao:
+        description: "Código do celular (copiado da página teste.html)"
+        required: true
+      titulo:
+        description: "Título"
+        default: "Milestones · teste"
+      mensagem:
+        description: "Mensagem"
+        default: "Novo movimento em Insiders BR — toque para ver"
+      dashboard:
+        description: "Dashboard aberto ao tocar (id do projects.toml, vazio = Home)"
+        default: "insiders"
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pywebpush==2.5.0
+      - name: Enviar
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          INSCRICAO: ${{ inputs.inscricao }}
+          TITULO: ${{ inputs.titulo }}
+          MENSAGEM: ${{ inputs.mensagem }}
+          DASHBOARD: ${{ inputs.dashboard }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pywebpush import webpush, WebPushException
+          sub = json.loads(os.environ["INSCRICAO"])
+          payload = {"title": os.environ["TITULO"], "body": os.environ["MENSAGEM"],
+                     "p": os.environ.get("DASHBOARD", ""), "tag": "teste"}
+          try:
+              r = webpush(sub, json.dumps(payload, ensure_ascii=False),
+                          vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
+                          vapid_claims={"sub": "mailto:alertas@milestones.invalid"}, ttl=3600)
+              print("Enviado:", r.status_code)
+          except WebPushException as e:
+              print("Falhou:", e, getattr(e.response, "text", ""))
+              raise SystemExit(1)
+          PY
