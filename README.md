@@ -13,17 +13,17 @@ sem barra do navegador. O conteúdo continua vindo ao vivo do Streamlit Cloud.
 | `icons/` | Ícones gerados do símbolo cobre do logo, em fundo navy. |
 
 ## Como funciona
-O hub é **privado** (acesso por e-mail liberado no Streamlit), e o Streamlit não permite embutir app privado.
-Por isso a casca é uma tela inicial: botão "Abrir dashboards", atalhos para cada dashboard e,
-em breve, "Meus alertas". Os links abrem o hub, que pede o login normalmente.
+O hub fica **público** no Streamlit Cloud (só assim ele pode ser embutido), protegido pelo
+**login próprio do hub** (`ms_gate.py`, usuários e senhas nos Secrets `MS_USERS`).
+Esta casca mostra o hub em tela cheia, sem barra do navegador, com o ícone da Milestones.
+
+No iPhone, o "lembrar de mim" do hub costuma não funcionar dentro da casca (o Safari bloqueia
+cookies de um site embutido em outro), então a senha pode ser pedida ao reabrir o app.
 
 ## Configuração (em `index.html`, bloco CONFIGURAÇÃO)
 - `HUB_URL` = `https://milestones-dashboards.streamlit.app` (sem barra no fim).
-- `DASHBOARDS` — lista dos atalhos. **Ao criar um dashboard novo no hub, acrescentar uma linha aqui**
-  (`id` igual ao do `projects.toml`).
 
-Link direto para um dashboard: `.../?p=insiders`, `.../?p=bank_intelligence` etc. — abre direto o hub nessa página
-(usado pelas notificações).
+Link direto para um dashboard: `.../?p=insiders`, `.../?p=bank_intelligence` etc. (o `id` do `projects.toml`).
 
 ## Publicar (uma vez)
 1. GitHub Desktop → File → Add local repository → escolher esta pasta → "create a repository".
