@@ -61,28 +61,31 @@
   // no Streamlit (o Streamlit não deixa embutir app privado); o acesso é protegido pelo
   // login dentro do próprio hub (ms_gate.py + Secrets MS_USERS).
   const HUB_URL = "https://milestones-dashboards.streamlit.app";
+  // Chave pública das notificações (a privada fica no GitHub: secret VAPID_PRIVATE_KEY).
+  const VAPID_PUBLIC = "BAy0K2m6TyudZPdODip3W6j6gaT1tmXWlCg3E17BAbU_HlfKzkY0fb7maU75MEsDvfr9lEvtTk-NEk-7YodkCxk";
   // ========================================================
 
-  // Link direto para um dashboard: .../?p=insiders abre HUB_URL/insiders
-  // (id = o do projects.toml; usado também pelas notificações no futuro).
+  const HUB_ORIGIN = new URL(HUB_URL).origin;
+  const TOKEN_KEY = "ms_token";   // "lembrar de mim" (o hub entrega depois do login; Sair apaga)
+  const PUSH_KEY = "ms_push";     // "1" = este celular já está registrado para notificações
+  const ls = {
+    get: (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  // Monta o endereço do hub dentro do app.
+  // "/~/+/" = o app em si, sem a moldura do Streamlit Cloud (pela moldura, os cliques em
+  // dashboards abriam o streamlit.app fora do app, com a barra do navegador).
+  function hubSrc(page, extra) {
+    const q = new URLSearchParams({ embed: "true", app: "1" });
+    const t = ls.get(TOKEN_KEY); if (t) q.set("t", t);
+    if (ls.get(PUSH_KEY)) q.set("push", "1");
+    for (const [k, v] of Object.entries(extra || {})) q.set(k, v);
+    return HUB_URL + "/~/+/" + (page || "") + "?" + q.toString();
+  }
+
+  // Link direto para um dashboard: .../?p=insiders (usado pelas notificações).
   const page = (new URLSearchParams(location.search).get("p") || "").replace(/[^A-Za-z0-9_-]/g, "");
-  // "/~/+/" = o app em si, sem a moldura do Streamlit Cloud. Pela moldura, os cliques em
-  // dashboards abriam o streamlit.app fora do app (com a barra do navegador).
-  // "Lembrar de mim": o hub entrega o login ao app depois de entrar (postMessage); o app guarda
-  // aqui no celular e devolve ao hub na próxima abertura (?t=...). Sair apaga.
-  const TOKEN_KEY = "ms_token";
-  let token = "";
-  try { token = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
-  const src = HUB_URL + "/~/+/" + page + "?embed=true" + (token ? "&t=" + encodeURIComponent(token) : "");
-  window.addEventListener("message", (ev) => {
-    if (ev.origin !== new URL(HUB_URL).origin) return;
-    const m = ev.data || {};
-    if (m.type !== "ms_token") return;
-    try {
-      if (m.token) localStorage.setItem(TOKEN_KEY, m.token);
-      else localStorage.removeItem(TOKEN_KEY);
-    } catch (e) {}
-  });
 
   const fallback = document.getElementById("fallback");
   fallback.href = HUB_URL + "/" + page;
@@ -91,7 +94,7 @@
   frame.id = "hub";
   frame.title = "Milestones dashboards";
   frame.allow = "clipboard-write; fullscreen";
-  frame.src = src;
+  frame.src = hubSrc(page);
   frame.addEventListener("load", () => {
     setTimeout(() => document.getElementById("splash").classList.add("hide"), 600);
   });
@@ -100,9 +103,52 @@
   // Streamlit Cloud pode levar ~30 s para acordar um app parado.
   setTimeout(() => fallback.classList.add("show"), 20000);
 
-  // Service worker: deixa o app "instalável" e será a base dos alertas (push).
+  // Service worker: deixa o app instalável e recebe as notificações.
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  // ---------------- mensagens do hub ----------------
+  window.addEventListener("message", (ev) => {
+    if (ev.origin !== HUB_ORIGIN) return;
+    const m = ev.data || {};
+    if (m.type === "ms_token") ls.set(TOKEN_KEY, m.token || "");
+    if (m.type === "ms_push_saved") ls.set(PUSH_KEY, "1");
+    if (m.type === "ms_enable_push") enablePush(m.topics);
+  });
+
+  function b64urlKey(b64) {
+    const p = "=".repeat((4 - (b64.length % 4)) % 4);
+    const s = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(s, (c) => c.charCodeAt(0));
+  }
+  function b64urlText(text) {
+    const bytes = new TextEncoder().encode(text);
+    let s = ""; bytes.forEach((b) => (s += String.fromCharCode(b)));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  // Pede a permissão, inscreve este celular e devolve a inscrição ao hub (página Alertas),
+  // que a grava no GitHub.
+  async function enablePush(topics) {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        throw new Error("Este navegador não suporta notificações. No Android, use o app instalado pelo Chrome.");
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        throw new Error("Permissão negada. Libere em Configurações do Android → Apps → Milestones → Notificações, e tente de novo.");
+      }
+      const reg = await navigator.serviceWorker.register("sw.js");
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlKey(VAPID_PUBLIC) });
+      const payload = b64urlText(JSON.stringify({ sub, topics: topics || ["geral"], device: navigator.userAgent }));
+      frame.src = hubSrc("alertas", { sub: payload });
+    } catch (e) {
+      alert(e.message || String(e));
+      frame.src = hubSrc("alertas");
+    }
   }
 </script>
 </body>
