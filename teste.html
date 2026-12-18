@@ -63,7 +63,7 @@ document.getElementById("ativar").onclick = async () => {
     await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(VAPID_PUBLIC) });
-    await reg.showNotification("Milestones", { body: "Notificações ativadas neste celular ✅", icon: "icons/icon-192.png", badge: "icons/favicon-32.png" });
+    await reg.showNotification("Milestones", { body: "Notificações ativadas neste celular ✅", icon: "icons/icon-192.png", badge: "icons/badge-96.png" });
     msg(st1, "ok", "Ativado. Deve ter chegado uma notificação agora.");
     await showSub(reg);
   } catch (e) { msg(st1, "err", e.message || String(e)); }

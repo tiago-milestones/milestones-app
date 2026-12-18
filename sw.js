@@ -2,7 +2,7 @@
 // - Guarda a casca (página, ícones) para abrir rápido. O hub vem sempre ao vivo do Streamlit Cloud.
 // - Recebe as notificações (push) e abre o app no dashboard certo ao tocar.
 
-const CACHE = "milestones-shell-v2";
+const CACHE = "milestones-shell-v3";
 const SHELL = [
   "./",
   "index.html",
@@ -55,7 +55,7 @@ self.addEventListener("push", (e) => {
     self.registration.showNotification(title, {
       body: data.body || "",
       icon: scope + "icons/icon-192.png",
-      badge: scope + "icons/favicon-32.png",
+      badge: scope + "icons/badge-96.png",
       tag: data.tag || undefined,
       data: { url }
     })
