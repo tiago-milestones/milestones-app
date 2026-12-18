@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Milestones</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#323d50">
+<meta name="description" content="Dashboards da Milestones">
+
+<!-- App instalável (Android/Chrome) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
+<!-- App instalável (iPhone/iPad) -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Milestones">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+  :root {
+    --navy: #323d50; --navy-700: #46546b; --copper: #c58743; --page: #f6f5f1;
+    --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #898781; --line: rgba(11,11,11,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--page); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+
+  header {
+    background: var(--navy); color: #f2f4f7;
+    padding: calc(env(safe-area-inset-top) + 22px) 20px 26px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  header img { width: 44px; height: 44px; border-radius: 11px; }
+  header .t1 { font-size: 20px; font-weight: 650; }
+  header .t2 { font-size: 13px; color: #c3c9d4; margin-top: 2px; }
+
+  main { padding: 18px 16px calc(env(safe-area-inset-bottom) + 28px); max-width: 640px; margin: 0 auto; }
+
+  .open {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--copper); color: #fff; font-weight: 650; font-size: 16px;
+    border-radius: 10px; padding: 15px; margin-bottom: 22px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08);
+  }
+  .open:active { filter: brightness(.95); }
+
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--copper);
+    text-transform: uppercase; margin: 0 2px 8px; }
+
+  .list { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 22px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row:active { background: #f1f0ec; }
+  .row .ic { font-size: 22px; width: 30px; text-align: center; }
+  .row .tx { flex: 1; min-width: 0; }
+  .row .nm { font-size: 15px; font-weight: 600; }
+  .row .sb { font-size: 11px; color: var(--ink-3); letter-spacing: .04em; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .ch { color: var(--ink-3); font-size: 18px; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; color: var(--navy);
+    background: #e9ecf1; border-radius: 99px; padding: 3px 9px; margin-bottom: 8px; }
+
+  .foot { font-size: 12px; color: var(--ink-3); text-align: center; margin-top: 22px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/icon-192.png" alt="">
+  <div>
+    <div class="t1">Milestones</div>
+    <div class="t2">Dashboards</div>
+  </div>
+</header>
+
+<main>
+  <a class="open" id="open-hub" href="#">Abrir dashboards</a>
+
+  <div class="eyebrow">Ir direto para</div>
+  <div class="list" id="dash-list"></div>
+
+  <div class="eyebrow">Meus alertas</div>
+  <div class="card">
+    <span class="pill">Em breve</span>
+    <p>Aqui você vai escolher de quais dashboards quer receber notificações no celular.</p>
+  </div>
+
+  <div class="foot">O acesso aos dashboards pede o seu e-mail liberado no Streamlit.</div>
+</main>
+
+<script>
+  // ===================== CONFIGURAÇÃO =====================
+  // Endereço do hub no Streamlit Cloud (sem barra no final).
+  const HUB_URL = "https://milestones-dashboards.streamlit.app";
+
+  // Mesma ordem e ids do projects.toml do hub (id = url_path da página).
+  const DASHBOARDS = [
+    { id: "cirium",             icon: "✈️", title: "Cirium Events Explorer",  sub: "Cirium · Fleet & events" },
+    { id: "airline_financials", icon: "📊", title: "Global Airline Financials", sub: "Capital IQ · Airlines" },
+    { id: "bank_intelligence",  icon: "🏦", title: "Inteligência bancária",   sub: "Banco Central · IF.data, SCR, SGS" },
+    { id: "insiders",           icon: "🕵️", title: "Insiders · CVM 44",       sub: "CVM 44 · Insiders" },
+    { id: "insiders_us",        icon: "🇺🇸", title: "Insiders · EUA",          sub: "SEC · Forms 4 e 5" },
+    { id: "oil_gas",            icon: "🛢️", title: "Oil & Gas Monitor",       sub: "EIA · CFTC · Baker Hughes · SEC" },
+  ];
+  // ========================================================
+
+  const hubLink = (id) => HUB_URL + "/" + (id || "");
+
+  // Link direto (?p=insiders) — usado pelas notificações: vai direto ao dashboard.
+  const p = (new URLSearchParams(location.search).get("p") || "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (p) location.replace(hubLink(p));
+
+  document.getElementById("open-hub").href = hubLink("");
+  const list = document.getElementById("dash-list");
+  for (const d of DASHBOARDS) {
+    const a = document.createElement("a");
+    a.className = "row";
+    a.href = hubLink(d.id);
+    a.innerHTML = '<span class="ic"></span><span class="tx"><div class="nm"></div><div class="sb"></div></span><span class="ch">›</span>';
+    a.querySelector(".ic").textContent = d.icon;
+    a.querySelector(".nm").textContent = d.title;
+    a.querySelector(".sb").textContent = d.sub;
+    list.appendChild(a);
+  }
+
+  // Service worker: deixa o app "instalável" e será a base dos alertas (push).
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+</script>
+</body>
+</html>
