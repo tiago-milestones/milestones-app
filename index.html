@@ -66,7 +66,9 @@
   // Link direto para um dashboard: .../?p=insiders abre HUB_URL/insiders
   // (id = o do projects.toml; usado também pelas notificações no futuro).
   const page = (new URLSearchParams(location.search).get("p") || "").replace(/[^A-Za-z0-9_-]/g, "");
-  const src = HUB_URL + "/" + page + "?embed=true&embed_options=hide_loading_screen";
+  // "/~/+/" = o app em si, sem a moldura do Streamlit Cloud. Pela moldura, os cliques em
+  // dashboards abriam o streamlit.app fora do app (com a barra do navegador).
+  const src = HUB_URL + "/~/+/" + page + "?embed=true";
 
   const fallback = document.getElementById("fallback");
   fallback.href = HUB_URL + "/" + page;
