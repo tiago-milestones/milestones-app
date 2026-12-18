@@ -68,7 +68,21 @@
   const page = (new URLSearchParams(location.search).get("p") || "").replace(/[^A-Za-z0-9_-]/g, "");
   // "/~/+/" = o app em si, sem a moldura do Streamlit Cloud. Pela moldura, os cliques em
   // dashboards abriam o streamlit.app fora do app (com a barra do navegador).
-  const src = HUB_URL + "/~/+/" + page + "?embed=true";
+  // "Lembrar de mim": o hub entrega o login ao app depois de entrar (postMessage); o app guarda
+  // aqui no celular e devolve ao hub na próxima abertura (?t=...). Sair apaga.
+  const TOKEN_KEY = "ms_token";
+  let token = "";
+  try { token = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+  const src = HUB_URL + "/~/+/" + page + "?embed=true" + (token ? "&t=" + encodeURIComponent(token) : "");
+  window.addEventListener("message", (ev) => {
+    if (ev.origin !== new URL(HUB_URL).origin) return;
+    const m = ev.data || {};
+    if (m.type !== "ms_token") return;
+    try {
+      if (m.token) localStorage.setItem(TOKEN_KEY, m.token);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (e) {}
+  });
 
   const fallback = document.getElementById("fallback");
   fallback.href = HUB_URL + "/" + page;
